@@ -1,72 +1,265 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Movie Search App</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-</head>
-<body class="bg-light">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎬 Movie Search App (Offline Ready)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
 
+  <style>
+    body {
+      background: url("https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&w=1950&q=80") no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Poppins", sans-serif;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+    }
+
+    h2 {
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .search-bar {
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 40px;
+      padding: 10px 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-control {
+      border: none;
+      background: transparent;
+      color: white;
+      font-weight: 500;
+    }
+
+    .form-control::placeholder {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .btn-primary {
+      border-radius: 50px;
+      padding: 10px 25px;
+      background: linear-gradient(135deg, #ff512f, #dd2476);
+      border: none;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px #dd2476;
+    }
+
+    .card {
+      border: none;
+      border-radius: 15px;
+      overflow: hidden;
+      backdrop-filter: blur(15px);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      text-align: center;
+      transition: all 0.3s ease;
+      animation: fadeIn 0.7s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.03);
+      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .card-img-top {
+      height: 380px;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .card:hover .card-img-top {
+      transform: scale(1.08);
+    }
+
+    .card-body {
+      padding: 1.2rem;
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #ffdf6c;
+    }
+
+    .card-text {
+      font-size: 0.95rem;
+      color: #eee;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #status {
+      color: white;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="overlay"></div>
   <div class="container py-5">
-    <h2 class="text-center mb-4">Movie Search App</h2>
+    <h2 class="text-center mb-4">🎥 Movie Search App 🍿</h2>
 
     <!-- Search Form -->
-    <div class="row justify-content-center mb-4">
+    <div class="row justify-content-center mb-3">
       <div class="col-md-6">
-        <div class="input-group">
-          <input type="text" id="movieInput" class="form-control" placeholder="Enter movie title...">
-          <button class="btn btn-primary" onclick="searchMovie()">Search</button>
+        <div class="input-group search-bar">
+          <input type="text" id="movieInput" class="form-control" placeholder="Type a movie title (e.g., Inception, Avatar...)" />
+          <button class="btn btn-primary" onclick="searchMovie()"><i class="fa fa-search me-1"></i> Search</button>
         </div>
       </div>
     </div>
+
+    <p id="status"></p>
 
     <!-- Result -->
     <div id="result" class="row justify-content-center"></div>
   </div>
 
-<script>
-  function searchMovie() {
-    const movieTitle = document.getElementById("movieInput").value.trim();
-    const resultDiv = document.getElementById("result");
+  <script>
+    // Mock data for offline mode
+    const offlineMovies = {
+      Inception: {
+        Title: "Inception",
+        Year: "2010",
+        Genre: "Action, Sci-Fi, Thriller",
+        Director: "Christopher Nolan",
+        Plot: "A thief who steals corporate secrets through the use of dream-sharing technology is given the task of planting an idea into the mind of a CEO.",
+        Poster: "https://m.media-amazon.com/images/I/51k+e5K4EoL._AC_.jpg",
+        imdbRating: "8.8",
+      },
+      Avatar: {
+        Title: "Avatar",
+        Year: "2009",
+        Genre: "Action, Adventure, Sci-Fi",
+        Director: "James Cameron",
+        Plot: "A paraplegic Marine is sent to the moon Pandora and becomes torn between following his orders and protecting the world he feels is his home.",
+        Poster: "https://m.media-amazon.com/images/I/41vuT0LhbdL._AC_.jpg",
+        imdbRating: "7.8",
+      },
+      Titanic: {
+        Title: "Titanic",
+        Year: "1997",
+        Genre: "Drama, Romance",
+        Director: "James Cameron",
+        Plot: "A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the luxurious, ill-fated R.M.S. Titanic.",
+        Poster: "https://m.media-amazon.com/images/I/71pW7QFzjSL._AC_UF894,1000_QL80_.jpg",
+        imdbRating: "7.9",
+      },
+    };
 
-    if (movieTitle === "") {
-      resultDiv.innerHTML = `<p class="text-danger text-center">⚠️ Please enter a movie title!</p>`;
-      return;
+    // Detect connection status
+    function updateStatus() {
+      const status = document.getElementById("status");
+      if (navigator.onLine) {
+        status.innerHTML = "🟢 Online";
+      } else {
+        status.innerHTML = "🔴 Offline Mode (using sample data)";
+      }
     }
 
-    const apiKey = "2afd78b0"; // Your API Key
-    const url = `https://www.omdbapi.com/?t=${encodeURIComponent(movieTitle)}&apikey=${apiKey}`;
+    window.addEventListener("online", updateStatus);
+    window.addEventListener("offline", updateStatus);
+    updateStatus();
 
-    // Create request object
-    const reqobj = new XMLHttpRequest();
-    reqobj.open("GET", url);
-    reqobj.send();
+    // Search Movie Function
+    function searchMovie() {
+      const movieTitle = document.getElementById("movieInput").value.trim();
+      const resultDiv = document.getElementById("result");
 
-    reqobj.onreadystatechange = () => {
-      if (reqobj.readyState === 4 && reqobj.status === 200) {
-        const data = JSON.parse(reqobj.responseText);
-
-        if (data.Response === "False") {
-          resultDiv.innerHTML = `<p class="text-danger text-center">❌ Movie not found!</p>`;
-        } else {
-          resultDiv.innerHTML = `
-            <div class="card shadow-lg" style="width: 22rem;">
-              <img src="${data.Poster !== "N/A" ? data.Poster : 'https://via.placeholder.com/300x400'}" class="card-img-top" alt="${data.Title}">
-              <div class="card-body">
-                <h5 class="card-title">${data.Title}</h5>
-                <p class="card-text"><strong>Year:</strong> ${data.Year}</p>
-                <p class="card-text"><strong>Genre:</strong> ${data.Genre}</p>
-                <p class="card-text"><strong>Plot:</strong> ${data.Plot}</p>
-              </div>
-            </div>
-          `;
-        }
+      if (movieTitle === "") {
+        resultDiv.innerHTML = `<p class="text-warning text-center fs-5">⚠️ Please enter a movie title!</p>`;
+        return;
       }
-    };
-  }
-</script>
 
+      // If offline, use mock data
+      if (!navigator.onLine) {
+        const movie = offlineMovies[movieTitle];
+        if (!movie) {
+          resultDiv.innerHTML = `<p class="text-danger text-center fs-5">❌ Movie not found in offline data!</p>`;
+          return;
+        }
+        displayMovie(movie);
+        return;
+      }
+
+      // Online Mode - Fetch from API
+      const apiKey = "2afd78b0"; 
+      const url = `https://www.omdbapi.com/?t=${encodeURIComponent(movieTitle)}&apikey=${apiKey}`;
+
+      const req = new XMLHttpRequest();
+      req.open("GET", url);
+      req.send();
+
+      req.onreadystatechange = function () {
+        if (req.readyState === 4 && req.status === 200) {
+          const data = JSON.parse(req.responseText);
+
+          if (data.Response === "False") {
+            resultDiv.innerHTML = `<p class="text-danger text-center fs-5">❌ Movie not found!</p>`;
+          } else {
+            displayMovie(data);
+          }
+        }
+      };
+    }
+
+    // Display Movie Function
+    function displayMovie(data) {
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = `
+        <div class="col-md-4">
+          <div class="card shadow-lg">
+            <img src="${
+              data.Poster !== "N/A" ? data.Poster : "https://via.placeholder.com/300x400?text=No+Image"
+            }" class="card-img-top" alt="${data.Title}">
+            <div class="card-body">
+              <h5 class="card-title"><i class="fa-solid fa-film me-2"></i>${data.Title}</h5>
+              <p class="card-text"><strong>⭐ IMDb:</strong> ${data.imdbRating}</p>
+              <p class="card-text"><strong>📅 Year:</strong> ${data.Year}</p>
+              <p class="card-text"><strong>🎭 Genre:</strong> ${data.Genre}</p>
+              <p class="card-text"><strong>🎬 Director:</strong> ${data.Director}</p>
+              <p class="card-text"><strong>📝 Plot:</strong> ${data.Plot}</p>
+            </div>
+          </div>
+        </div>`;
+    }
+  </script>
 </body>
 </html>
